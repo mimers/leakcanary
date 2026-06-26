@@ -31,10 +31,19 @@ class AndroidBuildMirror(
         val buildClass = checkNotNull(graph.findClassByName("android.os.Build")) {
           "android.os.Build class missing from heap dump, is this an Android heap dump?"
         }
-        val versionClass = graph.findClassByName("android.os.Build\$VERSION")!!
-        val manufacturer = buildClass["MANUFACTURER"]!!.value.readAsJavaString()!!
-        val sdkInt = versionClass["SDK_INT"]!!.value.asInt!!
-        val id = buildClass["ID"]!!.value.readAsJavaString()!!
+        // Improved: explicit checks for VERSION class and fields so failures are clearer
+        val versionClass = checkNotNull(graph.findClassByName("android.os.Build\\$VERSION")) {
+          "android.os.Build\$VERSION class missing from heap dump"
+        }
+        val manufacturer = checkNotNull(buildClass["MANUFACTURER"]?.value?.readAsJavaString()) {
+          "android.os.Build.MANUFACTURER missing or not a String in heap dump"
+        }
+        val sdkInt = checkNotNull(versionClass["SDK_INT"]?.value?.asInt) {
+          "android.os.Build.VERSION.SDK_INT missing or not an Int in heap dump"
+        }
+        val id = checkNotNull(buildClass["ID"]?.value?.readAsJavaString()) {
+          "android.os.Build.ID missing or not a String in heap dump"
+        }
         AndroidBuildMirror(manufacturer, sdkInt, id)
       }
     }
